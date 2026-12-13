@@ -1,0 +1,35 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Tải mã nguồn về máy ảo
+        uses: actions/checkout@v4
+
+      - name: Cài đặt Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Biên dịch dự án Vite/TSX ra web tĩnh
+        working-directory: ./windows-10-web-os
+        run: |
+          npm install
+          npm run build
+
+      - name: Đóng gói thư mục dist thành file EXE
+        run: |
+          npm install -g nativefier
+          nativefier --name "Windows10Simu" --platform windows --arch x64 ./windows-10-web-os/dist
+
+      - name: Xuất file EXE để tải về
+        uses: actions/upload-artifact@v4
+        with:
+          name: Windows10Simu-EXE
+          path: Windows10Simu-win32-x64/
