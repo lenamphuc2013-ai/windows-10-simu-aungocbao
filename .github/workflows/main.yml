@@ -17,19 +17,35 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Biên dịch dự án Vite/TSX ra web tĩnh
-        working-directory: ./windows-10-web-os
+      - name: Biên dịch và đóng gói EXE (Đã sửa lỗi ERESOLVE)
+        shell: pwsh
         run: |
-          npm install
-          npm run build
-
-      - name: Đóng gói thư mục dist thành file EXE
-        run: |
-          npm install -g nativefier
-          nativefier --name "Windows10Simu" --platform windows --arch x64 ./windows-10-web-os/dist
+          $pkg = Get-ChildItem -Recurse -Filter "package.json" | Where-Object { $_.FullName -notmatch "node_modules" } | Select-Object -First 1
+          if (-not $pkg) { Write-Error "Khong tim thay file package.json!"; exit 1 }
+          Set-Location $pkg.DirectoryName
+          
+          # Thêm --legacy-peer-deps để vượt qua lỗi xung đột thư viện React
+          npm install --legacy-peer-deps
+          npx vite build
+          
+          npm install electron electron-packager --save-dev --legacy-peer-deps
+          
+          Set-Content -Path "electron-main.js" -Value @"
+          const { app, BrowserWindow } = require('electron');
+          const path = require('path');
+          app.whenReady().then(() => {
+            const win = new BrowserWindow({ width: 1280, height: 800, autoHideMenuBar: true });
+            win.loadFile(path.join(__dirname, 'dist', 'index.html'));
+          });
+          app.on('window-all-closed', () => app.quit());
+          "@
+          
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json')); p.main='electron-main.js'; delete p.type; fs.writeFileSync('package.json', JSON.stringify(p,null,2));"
+          
+          npx electron-packager . Windows10Simu --platform=win32 --arch=x64 --out="$env:GITHUB_WORKSPACE/release" --overwrite
 
       - name: Xuất file EXE để tải về
         uses: actions/upload-artifact@v4
         with:
           name: Windows10Simu-EXE
-          path: Windows10Simu-win32-x64/
+          path: release/Windows10Simu-win32-x64/
