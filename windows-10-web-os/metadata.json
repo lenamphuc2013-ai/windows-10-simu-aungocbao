@@ -1,0 +1,6 @@
+{
+  "name": "Windows 10 Web OS",
+  "description": "Interactive Windows 10 desktop simulator with Start Menu, Taskbar, draggable windows, This PC, Notepad, Calculator, Chrome, Recycle Bin, and Settings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
